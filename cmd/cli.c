@@ -3,6 +3,12 @@
 #include <string.h>
 #include "siphon.h"
 
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <wchar.h>
+#endif
+
 static const char* siphon_error_str(SiphonError err) {
     switch (err) {
         case SIPHON_OK:             return "ok";
@@ -80,19 +86,23 @@ static int cmd_arc_ls(const char* archive) {
 }
 
 static int cmd_arc_cp(const char* spec, const char* out_path) {
-    const char* colon = strchr(spec, ':');
-    if (!colon) {
+    const char* colon = strrchr(spec, ':');
+    if (colon == NULL || colon == spec || colon[1] == '\0') {
         fprintf(stderr, "Error: arc cp requires <archive>:<inner_path>\n");
         return 1;
     }
-    char arc_path[1024];
     size_t arc_len = (size_t)(colon - spec);
-    if (arc_len >= sizeof(arc_path)) return 1;
+    char* arc_path = malloc(arc_len + 1);
+    if (arc_path == NULL) {
+        fprintf(stderr, "Error: out of memory while reading the archive path\n");
+        return 1;
+    }
     memcpy(arc_path, spec, arc_len);
     arc_path[arc_len] = '\0';
     const char* inner = colon + 1;
 
-    SiphonError err = siphon_arc_copy(arc_path, inner, out_path,cli_log,NULL);
+    SiphonError err = siphon_arc_copy(arc_path, inner, out_path, cli_log, NULL);
+    free(arc_path);
     if (err) {
         fprintf(stderr, "Error: %s\n", siphon_error_str(err));
         return 1;
@@ -122,7 +132,7 @@ static int cmd_yaz0(int argc, char* argv[]) {
     return 0;
 }
 
-int main(int argc, char* argv[]) {
+static int run_cli(int argc, char* argv[]) {
     if (argc < 2) return usage();
     const char* sub = argv[1];
     if      (strcmp(sub, "disc") == 0) return cmd_disc(argc - 2, argv + 2);
@@ -130,3 +140,53 @@ int main(int argc, char* argv[]) {
     else if (strcmp(sub, "yaz0") == 0) return cmd_yaz0(argc - 2, argv + 2);
     return usage();
 }
+
+#ifdef _WIN32
+static char* utf8_from_wide(const wchar_t* value) {
+    if (value == NULL) {
+        return NULL;
+    }
+    int length = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value, -1, NULL, 0, NULL, NULL);
+    if (length == 0) {
+        return NULL;
+    }
+    char* utf8 = malloc((size_t)length);
+    if (utf8 == NULL) {
+        return NULL;
+    }
+    if (WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value, -1, utf8, length, NULL, NULL) == 0) {
+        free(utf8);
+        return NULL;
+    }
+    return utf8;
+}
+
+int wmain(int argc, wchar_t* argv[]) {
+    char** utf8_argv = calloc((size_t)argc + 1, sizeof(*utf8_argv));
+    if (utf8_argv == NULL) {
+        fprintf(stderr, "Error: out of memory while reading command-line arguments\n");
+        return 1;
+    }
+
+    int converted_count = 0;
+    while (converted_count < argc) {
+        utf8_argv[converted_count] = utf8_from_wide(argv[converted_count]);
+        if (utf8_argv[converted_count] == NULL) {
+            fprintf(stderr, "Error: could not convert command-line arguments to UTF-8\n");
+            break;
+        }
+        converted_count++;
+    }
+
+    int result = converted_count == argc ? run_cli(argc, utf8_argv) : 1;
+    for (int i = 0; i < converted_count; i++) {
+        free(utf8_argv[i]);
+    }
+    free(utf8_argv);
+    return result;
+}
+#else
+int main(int argc, char* argv[]) {
+    return run_cli(argc, argv);
+}
+#endif

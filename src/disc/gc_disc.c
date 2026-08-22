@@ -1,4 +1,5 @@
 #define _POSIX_C_SOURCE 200809L
+#include <confluence/file.h>
 #include "gc_disc_internal.h"
 #include "siphon_log.h"
 #include <stdlib.h>
@@ -25,7 +26,7 @@ FILE* gc_disc_fopen(const char* path) {
         return f;
     }
 #endif
-    return fopen(path, "rb");
+    return confluence_file_open(path, "rb");
 }
 
 static const uint8_t MAGIC_CISO[4] = {'C','I','S','O'};
@@ -95,8 +96,7 @@ GCDisc* gc_disc_open(const char* path) {
 
     if (err != 0) {
         siphon_log("gc_disc_open: %s opener failed for %s", format_name(fmt), path);
-        fclose(disc->file);
-        free(disc);
+        gc_disc_close(disc);
         return NULL;
     }
 

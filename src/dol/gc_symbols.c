@@ -1,5 +1,6 @@
 #include "gc_symbols.h"
 #include "siphon_log.h"
+#include <confluence/file.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -50,7 +51,7 @@ static void ensure_cap(GCSymbolTable* tbl, int n) {
 
 int gc_symbols_load(GCSymbolTable* tbl, const char* path) {
     memset(tbl, 0, sizeof(*tbl));
-    FILE* f = fopen(path, "rb");
+    FILE* f = confluence_file_open(path, "rb");
     if (!f) {
         siphon_log("cannot open %s", path);
         return -1;

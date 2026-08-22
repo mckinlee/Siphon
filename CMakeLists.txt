@@ -7,7 +7,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 
 # == Compiler warnings ==
 if(MSVC)
-    add_compile_options(/W3)
+    add_compile_options(/W3 /utf-8)
 else()
     add_compile_options(-Wall -Wextra -Wno-unused-parameter)
 endif()
@@ -87,6 +87,9 @@ set_target_properties(gc_util gc_disc PROPERTIES
 if(BUILD_SIPHON_BINARY)
     add_executable(siphon cmd/cli.c src/siphon.c)
     target_link_libraries(siphon PRIVATE gc_dol)
+    if(MINGW)
+        target_link_options(siphon PRIVATE -municode)
+    endif()
 else()
     add_library(siphon src/siphon.c)
     target_include_directories(siphon PUBLIC include)

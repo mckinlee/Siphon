@@ -24,6 +24,7 @@ typedef struct {
     int  entry_count;
 } SiphonDiscInfo;
 
+// All filesystem path arguments use UTF-8 on every platform.
 SiphonError siphon_disc_inspect(const char* image, SiphonDiscInfo* out, SiphonLogFn log, void* userdata);
 
 SiphonError siphon_disc_extract(

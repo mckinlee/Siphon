@@ -1,4 +1,5 @@
 #include "siphon.h"
+#include <confluence/file.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,7 +14,7 @@ static void install_logger(SiphonLogFn fn, void* ud) {
 }
 
 static int slurp_file(const char* path, unsigned char** out, size_t* out_n) {
-    FILE* f = fopen(path, "rb");
+    FILE* f = confluence_file_open(path, "rb");
     if (!f) return -1;
     fseek(f, 0, SEEK_END);
     long sz = ftell(f);
@@ -29,11 +30,10 @@ static int slurp_file(const char* path, unsigned char** out, size_t* out_n) {
 }
 
 static int write_file(const char* path, const void* data, size_t n) {
-    FILE* f = fopen(path, "wb");
+    FILE* f = confluence_file_open(path, "wb");
     if (!f) return -1;
     if (fwrite(data, 1, n, f) != n) { fclose(f); return -1; }
-    fclose(f);
-    return 0;
+    return fclose(f) == 0 ? 0 : -1;
 }
 
 static const char* format_name(GCDiscFormat fmt) {

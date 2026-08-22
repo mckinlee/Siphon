@@ -19,6 +19,8 @@ typedef enum {
     GC_FORMAT_WBFS,
 } GCDiscFormat;
 
+// All filesystem path arguments use UTF-8 on every platform. The fd:
+// descriptor form is unchanged on supported mobile platforms.
 FILE*        gc_disc_fopen(const char* path);
 GCDiscFormat gc_disc_detect_format(const char* path);
 GCDisc*      gc_disc_open(const char* path);
@@ -26,6 +28,8 @@ void         gc_disc_close(GCDisc* disc);
 GCDiscFormat gc_disc_format(const GCDisc* disc);
 const char*  gc_disc_game_id(const GCDisc* disc);
 int          gc_disc_entry_count(const GCDisc* disc);
+// GCEntry.name is the deterministic portable extracted-relative path. Ordinary
+// printable ASCII names are preserved; unsafe component bytes use ~HH escapes.
 const GCEntry* gc_disc_entry(const GCDisc* disc, int index);
 int          gc_disc_read(GCDisc* disc, uint32_t offset, void* buf, size_t size);
 int          gc_disc_extract_all(GCDisc* disc, const char* outputDir);
